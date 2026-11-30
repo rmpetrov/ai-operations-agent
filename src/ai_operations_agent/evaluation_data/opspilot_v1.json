@@ -1,0 +1,55 @@
+{
+  "fixture": "queue-triage-fixture-v1",
+  "evaluated_at": "2026-10-31T16:00:00Z",
+  "profiles": {
+    "routine": {"sla_minutes": 30, "online": true, "tickets": [{"age_minutes": 2, "assigned": true}]},
+    "approaching": {"sla_minutes": 30, "online": true, "tickets": [{"age_minutes": 24, "assigned": true}]},
+    "overdue": {"sla_minutes": 30, "online": true, "tickets": [{"age_minutes": 31, "assigned": true}]},
+    "offline": {"sla_minutes": 30, "online": false, "tickets": [{"age_minutes": 2, "assigned": true}]},
+    "incident": {"sla_minutes": 30, "online": false, "tickets": [{"age_minutes": 31, "assigned": false}, {"age_minutes": 25, "assigned": false}]}
+  },
+  "scenarios": {
+    "normal-operations": {
+      "title": "Normal operations",
+      "description": "Review routine account and billing work against the configured risk rules.",
+      "queues": {"Account Services": "routine", "Billing Support": "routine"},
+      "allow_detail": true,
+      "scope": ["Account Services", "Billing Support"]
+    },
+    "sla-pressure": {
+      "title": "SLA pressure",
+      "description": "Compare a queue with an overdue ticket to one approaching its deadline.",
+      "queues": {"Returns Desk": "approaching", "Payment Support": "overdue"},
+      "allow_detail": true,
+      "scope": ["Returns Desk", "Payment Support"]
+    },
+    "staffing-shortage": {
+      "title": "Staffing shortage",
+      "description": "Inspect recorded online presence for queues with active tickets at the snapshot time.",
+      "queues": {"Account Services": "routine", "Service Desk": "offline"},
+      "allow_detail": true,
+      "scope": ["Account Services", "Service Desk"]
+    },
+    "combined-incident": {
+      "title": "Combined incident",
+      "description": "Review SLA pressure, unassigned tickets and recorded staffing across two queues.",
+      "queues": {"Incident Response": "incident", "Customer Care": "routine"},
+      "allow_detail": true,
+      "scope": ["Incident Response", "Customer Care"]
+    },
+    "restricted-scope": {
+      "title": "Restricted scope",
+      "description": "Review queue rankings and evidence under a limited queue grant.",
+      "queues": {"Partner Escalations": "incident", "Returns Desk": "approaching", "Customer Care": "routine"},
+      "allow_detail": true,
+      "scope": ["Returns Desk", "Customer Care"]
+    },
+    "required-detail-denied": {
+      "title": "Required detail denied",
+      "description": "Inspect the runtime outcome when the workflow requires a separate recommendation grant.",
+      "queues": {"Escalation Intake": "incident"},
+      "allow_detail": false,
+      "scope": ["Escalation Intake"]
+    }
+  }
+}

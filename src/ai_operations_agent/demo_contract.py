@@ -11,6 +11,17 @@ from ai_operations_agent.triage_schemas import InternalValue
 
 Workflow = Literal["triage_only", "triage_with_recommendations"]
 WORKFLOWS: tuple[Workflow, ...] = get_args(Workflow)
+ScenarioId = Literal[
+    "normal-operations", "sla-pressure", "staffing-shortage", "combined-incident",
+    "restricted-scope", "required-detail-denied",
+]
+SCENARIOS: tuple[ScenarioId, ...] = get_args(ScenarioId)
+
+
+def workflows_for(scenario: ScenarioId) -> tuple[Workflow, ...]:
+    return ("triage_with_recommendations",) if scenario == "required-detail-denied" else WORKFLOWS
+
+
 Digest = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$", max_length=64)]
 Count = Annotated[int, Field(ge=0)]
 
@@ -20,7 +31,7 @@ class RecordingContext(InternalValue):
     working_tree_dirty: bool
     dataset_sha256: Digest
     fixture_version: Literal["queue-triage-fixture-v1"]
-    scenario_id: Literal["combined-incident"]
+    scenario_id: ScenarioId
     evaluated_at: AwareDatetime
 
 
@@ -42,11 +53,11 @@ class ReplayCatalog(RecordingContext):
     title: str = Field(min_length=1, max_length=80)
     description: str = Field(min_length=1, max_length=320)
     scope_label: str = Field(min_length=1, max_length=120)
-    workflows: tuple[ReplayEntry, ...] = Field(min_length=2, max_length=2)
+    workflows: tuple[ReplayEntry, ...] = Field(min_length=1, max_length=2)
 
     @model_validator(mode="after")
     def complete_selection(self):
-        if tuple(entry.workflow_id for entry in self.workflows) != WORKFLOWS:
+        if tuple(entry.workflow_id for entry in self.workflows) != workflows_for(self.scenario_id):
             raise ValueError("incorrect replay roster")
         return self
 
@@ -141,10 +152,20 @@ class RecordedRun(RecordingContext):
 
     @model_validator(mode="after")
     def consistent_result(self):
+        if self.workflow_id not in workflows_for(self.scenario_id):
+            raise ValueError("workflow unavailable for this scenario")
         if self.trace.status != self.response.status:
             raise ValueError("trace and release outcomes differ")
         if self.dashboard != DashboardTotals.from_response(self.response):
             raise ValueError("totals disagree with released snapshot")
+        if self.scenario_id == "required-detail-denied":
+            if (
+                self.response.status != "error" or self.response.error.code != "access_denied"
+                or self.trace.reason != Reason.GRANT
+                or self.trace.operation_counts.completed_snapshots != 1
+                or self.trace.operation_counts.detail_dispatch_attempts != 0
+            ):
+                raise ValueError("expected missing detail grant after the snapshot")
         if self.response.status == "answered":
             summary = self.response.sources[0].snapshot.summary
             detail = (

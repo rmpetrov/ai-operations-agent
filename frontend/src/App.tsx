@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Catalog, Run, Workflow } from './contracts';
-import { loadCatalog, loadRecording } from './loader';
+import { loadCatalogs, loadRecording } from './loader';
 import { EvidenceExplorer, ExecutionTrace, type EvidenceItem } from './RunInspection';
 import './workspace.css';
 
@@ -108,7 +108,8 @@ function OperationalView({ run, inspect }: { run: Run; inspect: (item: EvidenceI
         <div className="section-line">
           <h2 id="overview-title">Queue overview</h2>
           <span className="section-note">
-            {summary.available_queue_count} available queues
+            {summary.available_queue_count} available{' '}
+            {summary.available_queue_count === 1 ? 'queue' : 'queues'}
             {summary.unavailable_queue_count > 0 && ` · ${summary.unavailable_queue_count} unavailable`}
           </span>
         </div>
@@ -248,7 +249,9 @@ function OperationalView({ run, inspect }: { run: Run; inspect: (item: EvidenceI
 }
 
 export default function App() {
-  const [catalog, setCatalog] = useState<Catalog | null>(null);
+  const [catalogs, setCatalogs] = useState<Catalog[]>([]);
+  const [scenarioId, setScenarioId] = useState<Catalog['scenario_id']>('combined-incident');
+  const catalog = catalogs.find((item) => item.scenario_id === scenarioId);
   const [catalogError, setCatalogError] = useState(false);
   const [catalogAttempt, setCatalogAttempt] = useState(0);
   const [workflow, setWorkflow] = useState<Workflow>('triage_with_recommendations');
@@ -260,9 +263,9 @@ export default function App() {
   useEffect(() => {
     const controller = new AbortController();
     setCatalogError(false);
-    loadCatalog(controller.signal)
+    loadCatalogs(controller.signal)
       .then((value) => {
-        if (!controller.signal.aborted) setCatalog(value);
+        if (!controller.signal.aborted) setCatalogs(value);
       })
       .catch(() => {
         if (!controller.signal.aborted) setCatalogError(true);
@@ -278,6 +281,16 @@ export default function App() {
     setWorkflow(value);
     setState({ phase: 'idle' });
     setSelectedEvidence(null);
+  }
+
+  function changeScenario(id: string) {
+    const next = catalogs.find((item) => item.scenario_id === id);
+    if (!next) return;
+    setScenarioId(next.scenario_id);
+    changeWorkflow(
+      next.workflows.find((entry) => entry.workflow_id === workflow)?.workflow_id ??
+        next.workflows[0].workflow_id,
+    );
   }
 
   async function open() {
@@ -335,17 +348,31 @@ export default function App() {
           <>
             <section className="recording-controls" aria-label="Recording controls">
               <div className="workflow-control">
+                <label htmlFor="scenario">Scenario</label>
+                <select id="scenario" value={scenarioId} onChange={(e) => changeScenario(e.target.value)}>
+                  {catalogs.map((item) => (
+                    <option key={item.scenario_id} value={item.scenario_id}>
+                      {item.title}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="workflow-control">
                 <label htmlFor="workflow">Workflow</label>
                 <select
                   id="workflow"
                   value={workflow}
                   onChange={(e) => changeWorkflow(e.target.value as Workflow)}
                 >
-                  {catalog.workflows.map((entry) => (
-                    <option key={entry.workflow_id} value={entry.workflow_id}>
-                      {workflows[entry.workflow_id]}
-                    </option>
-                  ))}
+                  {Object.entries(workflows).map(([id, label]) => {
+                    const available = catalog.workflows.some((entry) => entry.workflow_id === id);
+                    return (
+                      <option key={id} value={id} disabled={!available}>
+                        {label}
+                        {available ? '' : ' (unavailable)'}
+                      </option>
+                    );
+                  })}
                 </select>
               </div>
               <button
@@ -410,6 +437,9 @@ export default function App() {
                     <p>
                       {run.response.error?.message} <code>{run.response.error?.code}</code>
                     </p>
+                    {run.scenario_id === 'required-detail-denied' && (
+                      <p>The runtime withheld the answer because the recommendation grant was missing.</p>
+                    )}
                   </section>
                 )}
                 <ExecutionTrace

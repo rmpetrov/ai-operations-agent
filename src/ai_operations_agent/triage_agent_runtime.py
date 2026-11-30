@@ -3,9 +3,10 @@
 import json
 import math
 from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from time import monotonic
-from uuid import uuid4
+from uuid import UUID, uuid4, uuid5
 
 from pydantic import BaseModel, TypeAdapter, ValidationError
 from sqlalchemy.engine import Engine
@@ -55,6 +56,17 @@ from ai_operations_agent.triage_schemas import TriageScope
 _TRIAGE = "get_queue_triage"
 _DETAIL = "get_queue_recommendations"
 _TURN = TypeAdapter(ModelTurn)
+_RECORDING_NAMESPACE = ContextVar[UUID | None]("synthetic_recording_namespace", default=None)
+
+
+@contextmanager
+def _synthetic_recording_ids(namespace: UUID):
+    """Scope replay identity to the local exporter. A request cannot set this value."""
+    token = _RECORDING_NAMESPACE.set(namespace)
+    try:
+        yield
+    finally:
+        _RECORDING_NAMESPACE.reset(token)
 
 
 class _Failure(Exception):
@@ -183,7 +195,13 @@ _TOOL_ERRORS = {
 
 class _Run:
     def __init__(self):
-        self.id = uuid4().hex
+        namespace = _RECORDING_NAMESPACE.get()
+        if namespace is None:
+            self.new_id = lambda: uuid4().hex
+        else:
+            ids = (uuid5(namespace, label).hex for label in ("run", "parent", "detail"))
+            self.new_id = ids.__next__
+        self.id = self.new_id()
         self.events = []
         self.calls = set()
         self.tools = set()
@@ -295,7 +313,7 @@ class _Run:
         if not isinstance(engine, Engine) or engine.dialect.name not in {"sqlite", "postgresql"}:
             raise _Failure(Reason.CONTEXT)
         try:
-            ledger = TriageEvidenceLedger(self.id, self.access, context, lambda: uuid4().hex)
+            ledger = TriageEvidenceLedger(self.id, self.access, context, self.new_id)
         except GroundingError:
             raise _Failure(Reason.CONTEXT) from None
         self.deadline.remaining()

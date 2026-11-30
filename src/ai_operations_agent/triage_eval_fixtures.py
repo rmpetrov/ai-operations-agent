@@ -15,7 +15,7 @@ from ai_operations_agent.triage_eval_dataset import DETAIL, TRIAGE
 
 
 @contextmanager
-def private_fixture(data):
+def private_fixture(data, *, queue_name_prefix="Synthetic "):
     engine = create_engine("sqlite+pysqlite:///:memory:", poolclass=StaticPool)
     try:
         Base.metadata.create_all(engine)
@@ -24,7 +24,7 @@ def private_fixture(data):
             missing = []
             for key, profile in data.queues.items():
                 p = data.profiles[profile] if profile else None
-                queue = Queue(name=f"Synthetic {key}", sla_minutes=p.sla_minutes if p else 30)
+                queue = Queue(name=f"{queue_name_prefix}{key}", sla_minutes=p.sla_minutes if p else 30)
                 db.add(queue)
                 db.flush()
                 ids[key] = queue.id
