@@ -37,7 +37,7 @@ loads local static files. The exporter uses disposable synthetic in-memory SQLit
 with no Docker, database URL, API key or running FastAPI application required.
 The browser has no execution endpoint or connection to a model provider.
 
-The frontend checks use the prepared recordings. Run them in `frontend/`.
+The frontend checks use the prepared recordings and evaluation assets. Run them in `frontend/`.
 After a deliberate Python contract edit, `npm run contracts` regenerates the TypeScript
 declarations. The drift check compares them against fresh Python serialization schemas.
 Playwright saves desktop and tablet screenshots under the ignored `frontend/review/`.
@@ -47,6 +47,7 @@ running `node frontend/scripts/serve.mjs` from its extracted root. To generate n
 recordings with Git provenance, apply the source to a checkout of the reviewed baseline.
 
 ```bash
+npm run prepare:evaluations
 npm run contracts:check
 npm run typecheck
 npm test
@@ -60,6 +61,37 @@ Runtime trace counters describe recorded stages. Physical SQL counts, connection
 and provider latency are unmeasured in a replay. The independent workflow evaluation
 documents its own measurements. [Replay architecture](docs/ARCHITECTURE.md#scenario-expansion-sprint-6b-2)
 · [Offline triage workflow case study](docs/OFFLINE_TRIAGE_WORKFLOW_CASE_STUDY.md)
+
+## OpsPilot Evaluation Lab
+
+Open **Evaluation Lab** in the workspace navigation, or visit `/#evaluation-lab` on the loopback preview.
+Choose **Cross-queue triage** (32 cases) or **Legacy evaluation** (26 cases), then filter the case explorer
+by category. Each case shows the frozen expectation, observed status, public error classification and gate.
+The metrics table gives each rate’s definition and eligible population. Expand **Execution and security
+observations** for measurement sources and **Methodology and provenance** for revisions and digests.
+
+The Lab loads verified static assets independently of the selected replay. A passing gate may represent
+a correct expected error. In triage, an expected error passes when the failure classification, execution,
+authorization and release checks all satisfy the independent scorer. Operator-reported live studies
+and the offline paired benchmark are available as reading in **Case studies**.
+
+From the checkout root with the project installed, use these commands to create a new capture or
+repackage an existing one.
+
+```bash
+.venv/bin/python -I -m ai_operations_agent.evaluation_lab
+.venv/bin/python -I -m ai_operations_agent.evaluation_lab --from-capture
+```
+
+The first command runs the two original offline evaluators with private in-memory SQLite and packages
+their reports. The second verifies the original bytes and capture receipt in `evaluation-results/lab/`.
+In `frontend/`, `npm run prepare:evaluations` requests a fresh capture. `npm run build` revalidates
+and packages the saved capture, creating one on the first build. Source and packaging revisions and
+working-tree states are displayed separately. Raw reports, generated assets and screenshots are Git-ignored.
+
+These finite scripted cohorts do not establish live LLM reasoning quality, production reliability,
+staffing capacity, provider latency, token usage or billed cost.
+[Evaluation contract and measurement boundaries](docs/ARCHITECTURE.md#opspilot-evaluation-lab-sprint-6c)
 
 ## Historical live experiments
 

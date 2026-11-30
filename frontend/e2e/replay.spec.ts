@@ -78,7 +78,7 @@ test('inspects both recorded workflows using only static assets', async ({ page 
     requests.every(
       (req) =>
         req.method === 'GET' &&
-        req.origin === 'http://127.0.0.1:4173' &&
+        req.origin === info.project.use.baseURL &&
         (['/', '/recordings/scenarios.json', ...assets].includes(req.path) ||
           /^\/assets\/[\w-]+\.(js|css)$/.test(req.path)),
     ),

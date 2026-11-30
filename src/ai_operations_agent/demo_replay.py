@@ -204,7 +204,15 @@ class _WireSchema(GenerateJsonSchema):
 
 def export_schemas(directory: Path):
     directory.mkdir(parents=True, exist_ok=True)
-    for name, contract in (("catalog", ReplayCatalog), ("run", RecordedRun)):
+    from ai_operations_agent.evaluation_lab_contract import OpsPilotEvaluation, manifest
+
+    # The browser needs only the public expectations, never the private fixture or plans.
+    rosters = {}
+    for cohort in ("triage", "legacy"):
+        dataset, fixture, digest, cases = manifest(cohort)
+        rosters[cohort] = dict(dataset=dataset, fixture=fixture, digest=digest, cases=cases)
+    (directory / "evaluation-rosters.json").write_text(json.dumps(rosters) + "\n")
+    for name, contract in (("catalog", ReplayCatalog), ("run", RecordedRun), ("evaluation", OpsPilotEvaluation)):
         schema = contract.model_json_schema(mode="serialization", schema_generator=_WireSchema)
         (directory / f"{name}.json").write_text(
             json.dumps(schema, indent=2) + "\n", encoding="utf-8"

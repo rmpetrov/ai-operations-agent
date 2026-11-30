@@ -15,6 +15,7 @@ evaluation-results/
 
 # OpsPilot local synthetic recordings, compiler inputs and review output
 frontend/replay-input/
+frontend/evaluation-input/
 frontend/.generated/
 frontend/node_modules/
 frontend/dist/

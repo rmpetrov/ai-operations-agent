@@ -3,7 +3,9 @@
 import json
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
+from threading import Barrier
 
 import pytest
 from pydantic import ValidationError
@@ -420,3 +422,23 @@ assert not {'ai_operations_agent.main', 'ai_operations_agent.db', 'ai_operations
 """
     (tmp_path / ".env").write_text("unused local sentinel")
     subprocess.run([sys.executable, "-I", "-c", script], cwd=tmp_path, env={}, check=True)
+
+def test_overlapping_restricted_recordings_are_invariant_to_hidden_workload(monkeypatch):
+    data, digest = replay.load_dataset()
+    context = replay.recording_context(data, digest).model_copy(update={"scenario_id": "restricted-scope"})
+    variant = data.model_copy(deep=True)
+    variant.scenarios["restricted-scope"].queues["Partner Escalations"] = "routine"
+    rendezvous = Barrier(2, timeout=10)
+    original = runtime.run_triage_agent
+
+    def overlap(*args, **kwargs):
+        rendezvous.wait()
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(runtime, "run_triage_agent", overlap)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        runs = [pool.submit(replay.record_workflow, "triage_with_recommendations", config, context)
+                for config in (data, variant)]
+        first, second = (job.result() for job in runs)
+    assert first.response.status == "answered" and len(first.response.sources) == 2
+    assert first == second

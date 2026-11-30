@@ -29,7 +29,7 @@ const validator = new Ajv2020({
 });
 addFormats(validator);
 await mkdir(resolve(root, 'src/generated'), { recursive: true });
-for (const name of ['catalog', 'run']) {
+for (const name of ['catalog', 'run', 'evaluation']) {
   const source = await readFile(resolve(schemaDir, name + '.json'), 'utf8');
   const schema = JSON.parse(source);
   validator.addSchema(schema, name);
@@ -61,12 +61,13 @@ for (const name of ['catalog', 'run']) {
 // Generate standalone validators at build time. The browser never compiles a schema.
 await writeFile(
   resolve(scratch, 'validators.cjs'),
-  standalone.default(validator, { validateCatalog: 'catalog', validateRun: 'run' }),
+  standalone.default(validator, { validateCatalog: 'catalog', validateRun: 'run', validateEvaluation: 'evaluation' }),
 );
 await writeFile(
   resolve(scratch, 'validators.d.cts'),
   [
     "export function validateCatalog(value: unknown): value is import('../src/generated/catalog').OpsPilotCatalog;",
+    "export function validateEvaluation(value: unknown): value is import('../src/generated/evaluation').OpsPilotEvaluation;",
     "export function validateRun(value: unknown): value is import('../src/generated/run').OpsPilotRun;",
     '',
   ].join('\n'),

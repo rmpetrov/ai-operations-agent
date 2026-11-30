@@ -1,3 +1,5 @@
+import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import App from '../src/App';
@@ -152,4 +154,18 @@ it('ignores a superseded load after the user switches scenarios', async () => {
   await act(async () => finish(recording('triage_with_recommendations')));
   expect(screen.getByText('No configured rules triggered.')).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Incident Response' })).toBeNull();
+});
+
+it('renders the authorized runtime release when no scoped queue exists', async () => {
+  const python = existsSync('../.venv/bin/python') ? '../.venv/bin/python' : 'python';
+  const run: Run = JSON.parse(execFileSync(python, ['-I', 'tests/empty_recording.py'], { encoding: 'utf8' }));
+  vi.mocked(loadRecording).mockResolvedValueOnce(run);
+  const open = await start();
+  fireEvent.change(screen.getByLabelText('Workflow'), { target: { value: 'triage_only' } });
+  fireEvent.click(open);
+  await screen.findByText('No authorized queues available to assess.');
+  expect(screen.getByText(/0 available queues.*1 unavailable/)).toBeTruthy();
+  expect(screen.queryByText('Active tickets', { selector: 'dt' })).toBeNull();
+  expect(screen.queryByRole('rowheader')).toBeNull();
+  expect(screen.getByRole('region', { name: 'Priority queue' }).textContent).toContain('No eligible queue');
 });
