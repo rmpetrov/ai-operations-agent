@@ -9,6 +9,8 @@
     "contracts:check": "node scripts/contracts.mjs --check",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "prepare:evaluations": "node scripts/evaluations.mjs --fresh",
+    "prebuild": "node scripts/evaluations.mjs",
     "build": "npm run contracts:check && tsc --noEmit && vite build",
     "preview": "node scripts/serve.mjs",
     "test:e2e": "playwright test"

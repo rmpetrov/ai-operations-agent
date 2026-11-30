@@ -1280,6 +1280,76 @@ trace, and invalidates any pending load. An unavailable workflow is disabled. A
 recorded denial displays its sanitized outcome and trace. A missing or invalid asset
 displays a load error with all previous operational content cleared.
 
+## OpsPilot Evaluation Lab (Sprint 6C)
+
+The Lab reads two independent cohorts. The original triage evaluator owns the 32 cross-queue cases,
+and the original agent evaluator owns the 26 legacy cases. Their frozen datasets, scorers, observations
+and terminal statuses determine the results. The six-scenario workspace retains its eleven recorded
+executions. The Lab can open directly even if the replay catalog is unavailable.
+
+### Capture and public contract
+
+The capture command runs each evaluator in its own isolated interpreter, with a temporary working directory
+and a process environment limited to local Git configuration. The audit hook rejects network access,
+credential files, provider setup and SQLite connections outside memory. A local Git revision/status check
+brackets each run. The capture receipt binds the evaluated Git state to the SHA-256 of the original report
+bytes. The legacy report supplies its own Git fields, which must agree with that receipt. The original triage
+report omits Git metadata, so its displayed provenance identifies evaluation-time capture as the source.
+Raw files use content-addressed names and the complete receipt is published last.
+
+The Python-owned `opspilot-evaluation-v1` projection exposes the cohort, dataset and fixture versions,
+dataset and original report digests, evaluated and packaging revisions and dirty states, case outcomes,
+category gates, metric fractions, operations with measurement sources, limitations and case-study references.
+The projector verifies the complete roster and matches public expectations by ID against the pinned manifest.
+A legacy `unsupported`, `needs_clarification` or `insufficient_information` outcome retains that status.
+A failed gate stays in its category and metric populations. A missing observed status on an interrupted
+triage evaluation remains null.
+
+The verifier rebuilds triage aggregates with the evaluator’s aggregation function and checks the reported
+case metrics, observation sums, proposal denominators and security counts. Legacy rates are recomputed
+using the original event-aware aggregation function. A terminal answer alone cannot establish a passing gate.
+The public package omits raw events, private captures, arguments, fixture records and exception text.
+A rate with zero eligible items carries a null numerator and displays as N/A.
+
+### Measurement boundaries
+
+Triage proposal quality counts the legal stage’s tool name and arguments per expected or observed proposal.
+A deliberate invalid proposal can fail those checks while its rejection satisfies the case’s gate.
+Accepted/dispatched sequence and argument checks use one denominator slot per case. The legacy proposal
+rates instead count eligible cases with a request and require every requested name or argument to match.
+Legacy grounding uses answered cases and cases with a completed tool.
+
+Triage operation totals are available over all cases and over observed answered paths. Evaluator probes
+count adapter entries, proposals, acceptances, rejections, dispatch attempts, returned snapshots and
+snapshot-derived detail. SQLAlchemy events count pool checkouts and attempted/completed business SELECTs.
+The SQLite driver independently counts physical SELECTs and statements after the triage tool returned.
+The driver change counter includes rolled-back row writes. Before/after snapshots separately compare
+business rows. Setup, seeding and snapshot-comparison reads are outside the runtime measurement window.
+Legacy execution observations retain the legacy SQL guard, before/after table comparison and dispatch
+telemetry definitions. Its report supplies no independent physical SELECT or checkout counts.
+Replay trace counts measure logical events recorded by that run.
+
+### Static build and verification
+
+The schema export generates TypeScript declarations, standalone Ajv validators and the public expected
+rosters. Before a production build, Python revalidates the source reports, stages both projections
+and publishes their index last. Vite verifies each selected projection and embeds its content digest in
+the compiled application. The browser fetches only the selected same-origin file, limits it to 128 KiB,
+checks SHA-256, schema, cohort, roster and aggregate consistency, then releases the result. The projection
+digest covers its serialized bytes, including the original report digest. Integrity depends on trusting
+the local capture and application build. A Git dirty flag records the presence of edits without identifying
+their contents.
+
+Each destination keeps its selections. Changing cohort removes the previous results immediately and
+cancels the previous load. A failed asset load shows a retry control. A verified failed case shows its
+observed outcome and failed gate in the explorer. The existing loopback preview serves the allowlisted
+distribution. Browser QA uses a separate loopback test port so a running review preview can stay open.
+
+Identical report bytes, packaging implementation and provenance produce identical projection bytes and
+filenames. Repeating legacy *execution* can change per-case elapsed times and their aggregate. A different Git state also changes report metadata. The original report digest records those differences. Case-study links point to the
+evaluated repository revision. Historical live experiments and the paired composition comparison do not
+contribute cases or counts to either cohort.
+
 ## Future work (not implemented)
 
 - SLA policy calendars, per-ticket effective due timestamps, reassignment audit history.

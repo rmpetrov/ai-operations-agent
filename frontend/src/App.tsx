@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Catalog, Run, Workflow } from './contracts';
 import { loadCatalogs, loadRecording } from './loader';
 import { EvidenceExplorer, ExecutionTrace, type EvidenceItem } from './RunInspection';
+import EvaluationLab from './EvaluationLab';
 import './workspace.css';
 
 const workflows: Record<Workflow, string> = {
@@ -48,7 +49,7 @@ function SnapshotTime({ time }: { time: string }) {
   );
 }
 
-function Navigation({ answered, recorded }: { answered: boolean; recorded: boolean }) {
+function Navigation({ answered, recorded, lab }: { answered: boolean; recorded: boolean; lab: boolean }) {
   return (
     <aside className="rail">
       <a className="brand" href="#workspace" aria-label="OpsPilot workspace">
@@ -60,17 +61,21 @@ function Navigation({ answered, recorded }: { answered: boolean; recorded: boole
         OpsPilot
       </a>
       <nav aria-label="Workspace navigation">
-        <a href="#workspace">
+        <a href="#workspace" aria-current={!lab ? 'page' : undefined}>
           <span className="nav-glyph glyph-grid" aria-hidden="true" />
           Workspace
         </a>
-        {answered && (
+        <a href="#evaluation-lab" aria-current={lab ? 'page' : undefined}>
+          <span className="nav-glyph glyph-lab" aria-hidden="true" />
+          Evaluation Lab
+        </a>
+        {answered && !lab && (
           <a href="#evidence">
             <span className="nav-glyph glyph-file" aria-hidden="true" />
             Evidence explorer
           </a>
         )}
-        {recorded && (
+        {recorded && !lab && (
           <a href="#trace">
             <span className="nav-glyph glyph-trace" aria-hidden="true" />
             Execution trace
@@ -80,8 +85,8 @@ function Navigation({ answered, recorded }: { answered: boolean; recorded: boole
       <div className="mode">
         <span className="mode-mark" aria-hidden="true" />
         <div>
-          <strong>Recorded replay</strong>
-          <small>Scripted offline runtime</small>
+          <strong>{lab ? 'Offline evaluation' : 'Recorded replay'}</strong>
+          <small>{lab ? 'Independent scorers' : 'Scripted offline runtime'}</small>
         </div>
       </div>
     </aside>
@@ -249,6 +254,26 @@ function OperationalView({ run, inspect }: { run: Run; inspect: (item: EvidenceI
 }
 
 export default function App() {
+  const [lab, setLab] = useState(() => window.location.hash === '#evaluation-lab');
+  const [visitedLab, setVisitedLab] = useState(lab);
+  const [visitedReplay, setVisitedReplay] = useState(!lab);
+  const previousLab = useRef(lab);
+  useEffect(() => {
+    function navigate() {
+      const next = window.location.hash === '#evaluation-lab';
+      setLab(next);
+      if (next) setVisitedLab(true);
+      else setVisitedReplay(true);
+    }
+    window.addEventListener('hashchange', navigate);
+    return () => window.removeEventListener('hashchange', navigate);
+  }, []);
+  useEffect(() => {
+    if (previousLab.current !== lab) {
+      document.getElementById(lab ? 'evaluation-lab' : 'workspace')?.focus();
+      previousLab.current = lab;
+    }
+  }, [lab]);
   const [catalogs, setCatalogs] = useState<Catalog[]>([]);
   const [scenarioId, setScenarioId] = useState<Catalog['scenario_id']>('combined-incident');
   const catalog = catalogs.find((item) => item.scenario_id === scenarioId);
@@ -261,6 +286,7 @@ export default function App() {
   const currentLoad = useRef<AbortController | null>(null);
 
   useEffect(() => {
+    if (!visitedReplay) return;
     const controller = new AbortController();
     setCatalogError(false);
     loadCatalogs(controller.signal)
@@ -274,7 +300,7 @@ export default function App() {
       controller.abort();
       currentLoad.current?.abort();
     };
-  }, [catalogAttempt]);
+  }, [catalogAttempt, visitedReplay]);
 
   function changeWorkflow(value: Workflow) {
     currentLoad.current?.abort();
@@ -323,11 +349,11 @@ export default function App() {
         : '';
   return (
     <div className="app-shell">
-      <a href="#workspace" className="skip-link">
-        Skip to workspace
+      <a href={lab ? '#evaluation-lab' : '#workspace'} className="skip-link">
+        {lab ? 'Skip to Evaluation Lab' : 'Skip to workspace'}
       </a>
-      <Navigation answered={answered} recorded={Boolean(run)} />
-      <main id="workspace" tabIndex={-1}>
+      <Navigation answered={answered} recorded={Boolean(run)} lab={lab} />
+      <main id="workspace" tabIndex={-1} hidden={lab}>
         <header className="workspace-head">
           <span className="section-kicker">Operations workspace</span>
           <h1>{catalog?.title ?? 'Scenario replay'}</h1>
@@ -453,6 +479,9 @@ export default function App() {
           </>
         )}
       </main>
+      {visitedLab && <main id="evaluation-lab" className="lab" tabIndex={-1} hidden={!lab}>
+        <EvaluationLab/>
+      </main>}
     </div>
   );
 }

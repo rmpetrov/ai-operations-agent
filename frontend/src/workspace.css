@@ -220,7 +220,8 @@ pre,
     0 9px currentColor,
     9px 9px currentColor;
 }
-.app-shell:not(:has(#trace:target, #evidence:target)) .rail a[href='#workspace']:not(.brand),
+.app-shell:not(:has(#evaluation-lab:not([hidden]), #trace:target, #evidence:target)) .rail a[href='#workspace']:not(.brand),
+.rail a[href='#evaluation-lab'][aria-current='page'],
 .app-shell:has(#trace:target) .rail a[href='#trace'],
 .app-shell:has(#evidence:target) .rail a[href='#evidence'] {
   background: #2c4361;
@@ -972,4 +973,64 @@ summary {
   td:last-child {
     padding-right: 0.75rem;
   }
+}
+
+/* Evaluation Lab shares the workspace type scale, rail and panel surfaces. */
+.glyph-lab {
+  height: .9rem;
+  border-bottom: 2px solid currentColor;
+  background: linear-gradient(to top, currentColor 40%, transparent 40%) left / 3px 100% no-repeat,
+    linear-gradient(to top, currentColor 75%, transparent 75%) center / 3px 100% no-repeat,
+    linear-gradient(to top, currentColor 100%, transparent 100%) right / 3px 100% no-repeat;
+}
+.lab-results { display: grid; gap: 1.1rem; margin-top: 1.6rem; }
+.lab-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: .65rem; }
+.lab-kpis dd small { font-size: .54em; color: var(--muted); font-weight: 500; }
+.lab-intro, .lab-limit, .lab-body p { color: var(--muted); font-size: .91rem; line-height: 1.55; }
+.lab-intro { margin-top: .7rem; max-width: 95ch; }
+.lab-grid { display: grid; grid-template-columns: minmax(14rem, .8fr) minmax(0, 1.5fr); gap: 1rem; }
+.lab-body, .category-rates { padding: 1.1rem 1.25rem; }
+.lab-body p + label, .lab-body h3:not(:first-child) { margin-top: 1rem; }
+.category-rates > div { display: grid; grid-template-columns: 1fr auto; gap: .15rem .5rem; margin-bottom: .7rem; }
+.category-rates > div:last-child { margin: 0; }
+.category-rates dt { font-size: .86rem; font-weight: 550; }
+.category-rates dd { font-variant-numeric: tabular-nums; font-size: .86rem; }
+.rate-meter { grid-column: 1 / -1; line-height: .35rem; }
+.rate-meter meter { width: 100%; height: .35rem; appearance: none; border: 0; border-radius: 1rem; background: #e0e8ed; }
+.rate-meter meter::-webkit-meter-bar { border: 0; background: #e0e8ed; height: .35rem; }
+.rate-meter meter::-webkit-meter-optimum-value { background: #428580; }
+.rate-meter meter::-moz-meter-bar { background: #428580; }
+.lab-fields, .case-outcomes, .study-links { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.lab-fields { grid-template-columns: minmax(8rem, .8fr) minmax(0, 1.3fr); }
+.lab-fields select { width: 100%; }
+.case-outcomes { margin: 1.1rem 0; padding: 1rem 0; border-block: 1px solid var(--line); }
+.case-outcomes dt, .provenance dt { font-size: .83rem; color: var(--muted); }
+.case-outcomes dd strong, .case-outcomes dd code { display: block; overflow-wrap: anywhere; }
+.case-outcomes dd code { margin-top: .25rem; color: var(--muted); font-size: .82rem; }
+.case-verdict { display: flex; align-items: center; flex-wrap: wrap; gap: .55rem; color: var(--muted); font-size: .85rem; }
+.gate-pass, .gate-fail { padding: .18rem .55rem; border-radius: .25rem; }
+.gate-pass { background: #e4f2eb; color: #205943; }
+.gate-fail { background: #fae6e4; color: #8c302a; }
+.lab-detail summary { padding: 1rem 1.25rem; font-size: 1.06rem; font-weight: 650; }
+.lab-detail[open] summary { border-bottom: 1px solid var(--line); }
+.lab-detail summary:focus-visible { outline-offset: -.25rem; }
+.lab-detail .lab-intro { margin: .8rem 1.25rem; }
+.lab-detail table { min-width: 0; table-layout: fixed; }
+.lab-detail th, .lab-detail td { white-space: normal; overflow-wrap: anywhere; }
+.lab-detail th:first-child { width: 30%; }
+.lab-detail th:nth-child(2) { width: 15%; }
+.lab-detail td small { display: block; color: var(--muted); }
+.numeric { font-variant-numeric: tabular-nums; font-weight: 620; }
+.provenance { margin: 1rem 0; }
+.provenance div { display: grid; grid-template-columns: minmax(9rem, 1fr) 3fr; gap: 1rem; padding: .45rem 0; border-bottom: 1px solid var(--line); }
+.provenance dd { overflow-wrap: anywhere; font-family: monospace; }
+.lab-body ul { margin: .6rem 0 0; padding-left: 1.3rem; }
+.lab-limit { max-width: 95ch; }
+@media (max-width: 1100px) {
+  .lab-fields { grid-template-columns: 1fr; gap: .55rem; }
+}
+@media (max-width: 700px) {
+  .lab-grid, .study-links { grid-template-columns: 1fr; }
+  .lab .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .rail nav { flex-wrap: wrap; }
 }

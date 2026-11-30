@@ -5,7 +5,8 @@ import { extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const host = '127.0.0.1';
-const port = 4173;
+// Keep browser tests independent of a reviewer's running preview.
+const port = process.argv[2] === '--test-preview' ? 4174 : 4173;
 const root = await realpath(fileURLToPath(new URL('../dist/', import.meta.url)));
 const types = {
   '.html': 'text/html',
@@ -38,6 +39,24 @@ for (const catalog of catalogs) {
     }
     await add('recordings/' + name);
   }
+}
+// An incomplete evaluation distribution still opens the replay workspace. Missing
+// projections yield a normal static 404 so the Lab can announce its load error.
+try {
+  const indexPath = resolve(root, 'evaluations/index.json');
+  if (await realpath(indexPath) !== indexPath) throw new Error('Invalid evaluation index.');
+  const evaluations = JSON.parse(await readFile(indexPath));
+  for (const cohort of ['triage', 'legacy']) {
+    const digest = evaluations[cohort];
+    if (!/^[a-f0-9]{64}$/.test(digest)) continue;
+    try {
+      await add('evaluations/' + cohort + '-' + digest + '.json');
+    } catch {
+      console.warn('Evaluation asset unavailable for ' + cohort + '.');
+    }
+  }
+} catch {
+  console.warn('Evaluation index unavailable.');
 }
 createServer((req, res) => {
   const asset = assets.get(req.url);
