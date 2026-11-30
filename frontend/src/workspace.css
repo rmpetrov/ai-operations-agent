@@ -314,6 +314,7 @@ h1 {
 }
 .recording-controls {
   display: flex;
+  flex-wrap: wrap;
   align-items: end;
   gap: 0.7rem;
   padding: 0 0 1.45rem;

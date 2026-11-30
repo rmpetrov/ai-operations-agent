@@ -1198,7 +1198,7 @@ The independent versioned v2 evaluation suite is deferred to Sprint 5C.
 
 ## OpsPilot static replay (Sprint 6B-1)
 
-OpsPilot packages two independent recordings of the **Combined incident** scenario.
+Sprint 6B-1 introduced two independent recordings of the **Combined incident** scenario.
 Each Python execution owns a private in-memory SQLite engine and resolves the queue
 grants from inserted synthetic rows. The fixture fixes business time at
 `2026-10-31T16:00:00Z`. The exporter supplies the request, authorization, evaluation
@@ -1228,8 +1228,7 @@ evaluation time and cannot establish staffing capacity.
 The static `opspilot-catalog-v1` manifest identifies each scenario/workflow pair and
 supplies a relative asset path and SHA-256 of the recorded bytes. Source revision and
 working-tree state describe the implementation used during capture. The dataset digest
-identifies the fixed fixture input. These separate values support review even when
-fresh run and source IDs change between exports. The asset digest checks consistency
+identifies the fixed fixture input. In the original Sprint 6B-1 exporter, fresh run and source IDs changed between exports. The asset digest checks consistency
 with the trusted catalog. Someone who replaces both files can supply matching hashes.
 
 The frontend builds locally using TypeScript declarations derived from Python JSON Schema.
@@ -1238,6 +1237,48 @@ permitted local paths and SHA-256. Changing the workflow clears the current resu
 its evidence selection. Superseded requests cannot restore an old result. The preview
 serves only compiled assets and curated recordings over loopback. No FastAPI application,
 execution endpoint, development database, provider, or natural-language routing is involved.
+
+### Scenario expansion (Sprint 6B-2)
+
+The exporter executes the eleven scenario/workflow pairs in the [scenario matrix](../README.md#opspilot-static-replay).
+Each execution seeds its own database from the ticket ages, assignments, queue SLA
+and agent presence in the [OpsPilot fixture](../src/ai_operations_agent/evaluation_data/opspilot_v1.json).
+The SHA-256 in each catalog and recording covers the bytes of that file, including
+the scenario grants. The Sprint 5C evaluation keeps its independently frozen inputs.
+
+The fixture distinguishes seeded queues from granted queues. The exporter resolves
+granted names to inserted IDs before calling the runtime. Restricted scope seeds a
+third queue with more severe signals than either authorized queue. Its identity,
+workload and signals are absent from the released rankings, totals, target, detail
+and evidence. The scope label lists only the granted names.
+
+For Required detail denied the request asks for recommendations and the tool grant
+permits only triage. The runtime completes one snapshot, captures its parent and
+encounters the missing grant before a second adapter turn or detail dispatch. Only the
+canonical inability response and sanitized trace are exported. The dashboard is null.
+Normal operations also takes one snapshot when detail is requested. Its released
+answer records that no rules triggered and the detail target is null.
+
+`scenarios.json` is an ordered array of six `opspilot-catalog-v1` objects. Each
+entry retains its own workflow list and content-addressed run paths. The original
+`catalog.json` path still contains the Combined incident catalog. The build and
+browser check the approved roster and the selected recording's identity, provenance
+and v2 release. The build packages only the eleven listed runs. The exporter stages
+the full set before publishing manifests and retains previous assets for readers
+using an earlier manifest.
+
+For synthetic capture only, a context-local UUID namespace derives from the wire
+version, fixture digest, evaluation time, source commit, dirty flag, scenario and
+workflow. The runtime assigns its run and source IDs before evidence capture and
+private validation. Identical inputs, implementation and provenance produce identical
+recording bytes and hashes. Other callers retain fresh random IDs. Replay identifiers
+are repeatable labels. Authorization comes from the trusted grants and private ledger.
+The dirty flag records the presence of local edits and does not identify their contents.
+
+Changing a scenario or workflow clears the displayed release, evidence selection and
+trace, and invalidates any pending load. An unavailable workflow is disabled. A
+recorded denial displays its sanitized outcome and trace. A missing or invalid asset
+displays a load error with all previous operational content cleared.
 
 ## Future work (not implemented)
 

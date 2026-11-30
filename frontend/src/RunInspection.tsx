@@ -6,20 +6,20 @@ export type EvidenceItem = Run['response']['evidence'][number];
 type TraceEvent = Run['trace']['events'][number];
 
 const stages: Record<TraceEvent['stage'], string> = {
-  model_attempt: 'Scripted adapter attempt',
-  tool_proposed: 'Tool proposed',
-  tool_accepted: 'Tool request accepted',
-  tool_rejected: 'Tool request rejected',
-  triage_snapshot_dispatch: 'Snapshot dispatch attempted',
-  triage_snapshot_completed: 'Snapshot returned',
-  parent_capture: 'Triage evidence capture',
-  snapshot_detail_dispatch: 'Snapshot-derived detail dispatch attempted',
-  linked_capture: 'Linked detail capture',
-  server_owned_composition: 'Server-owned composition',
-  workflow_completeness: 'Workflow completeness check',
-  public_validation: 'Public contract validation',
-  private_validation: 'Private provenance validation',
-  final_outcome: 'Final outcome',
+  model_attempt: 'Asked the offline adapter for its next step',
+  tool_proposed: 'Adapter proposed a tool',
+  tool_accepted: 'Runtime accepted the request',
+  tool_rejected: 'Runtime rejected the request',
+  triage_snapshot_dispatch: 'Started the authorized queue read',
+  triage_snapshot_completed: 'Received the queue snapshot',
+  parent_capture: 'Started capturing triage evidence',
+  snapshot_detail_dispatch: 'Started building recommendations from the snapshot',
+  linked_capture: 'Started linking detail to the triage evidence',
+  server_owned_composition: 'Started composing the answer',
+  workflow_completeness: 'Checked for all required workflow stages',
+  public_validation: 'Checked the public response contract',
+  private_validation: 'Checked the answer against private evidence',
+  final_outcome: 'Recorded outcome',
 };
 const countLabels: Record<keyof Run['trace']['operation_counts'], string> = {
   adapter_attempts: 'Scripted adapter attempts',
@@ -178,7 +178,12 @@ export function ExecutionTrace({ run, assetDigest }: { run: Run; assetDigest: st
               <li key={i}>
                 <span>{stages[event.stage]}</span>
                 {event.tool && <code>{event.tool}</code>}
-                {event.stage === 'final_outcome' && <strong>{trace.status}</strong>}
+                {event.stage === 'final_outcome' && (
+                  <strong>
+                    {trace.status}
+                    {trace.reason && ' · ' + trace.reason.replaceAll('_', ' ')}
+                  </strong>
+                )}
               </li>
             ))}
           </ol>

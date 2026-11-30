@@ -1,4 +1,4 @@
-// Load only the built entry point, its Vite bundles and the two manifest-listed recordings.
+// Load only the built entry point, its Vite bundles and the manifest-listed recordings.
 import { createServer } from 'node:http';
 import { readFile, realpath } from 'node:fs/promises';
 import { extname, resolve } from 'node:path';
@@ -25,16 +25,19 @@ async function add(name) {
 const html = (await add('index.html')).toString();
 assets.set('/', assets.get('/index.html'));
 for (const match of html.matchAll(/(?:href|src)="\/(assets\/[\w-]+\.(?:js|css))"/g)) await add(match[1]);
-const catalog = JSON.parse(await add('recordings/catalog.json'));
-for (const { asset_path: name, sha256, workflow_id } of catalog.workflows) {
-  if (
-    !['triage_only', 'triage_with_recommendations'].includes(workflow_id) ||
-    !/^[0-9a-f]{64}$/.test(sha256) ||
-    name !== workflow_id + '-' + sha256 + '.json'
-  ) {
-    throw new Error('Invalid static asset name.');
+await add('recordings/catalog.json');
+const catalogs = JSON.parse(await add('recordings/scenarios.json'));
+for (const catalog of catalogs) {
+  for (const { asset_path: name, sha256, workflow_id } of catalog.workflows) {
+    if (
+      !['triage_only', 'triage_with_recommendations'].includes(workflow_id) ||
+      !/^[0-9a-f]{64}$/.test(sha256) ||
+      name !== workflow_id + '-' + sha256 + '.json'
+    ) {
+      throw new Error('Invalid static asset name.');
+    }
+    await add('recordings/' + name);
   }
-  await add('recordings/' + name);
 }
 createServer((req, res) => {
   const asset = assets.get(req.url);

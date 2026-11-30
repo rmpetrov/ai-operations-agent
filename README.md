@@ -6,13 +6,20 @@ and tickets, with a small metrics API and repeatable tests.
 
 ## OpsPilot static replay
 
-Open the Combined incident workspace to inspect a recorded cross-queue triage decision.
-Choose triage only or triage with recommendations, then select **Open recorded run**.
-The dashboard shows the two authorized queues at the fixed evaluation time. Follow an
-action's evidence to its captured JSON and parent snapshot, or inspect the recorded
-sequence of tool requests and validation steps.
+Choose a synthetic scenario and workflow, then select **Open recorded run**. The
+workspace opens on Combined incident. Select a ranked queue or recommendation to
+inspect its evidence, or expand the execution trace to follow the recorded tool calls.
 
-Prepare the two recordings and build the frontend from the Git checkout root with Python 3.11+ and Node 22.22.0.
+| Scenario | Triage only | Triage with recommendations |
+| --- | --- | --- |
+| Normal operations | No rules triggered | Same outcome, no detail target |
+| SLA pressure | Overdue queue ranks first | Review overdue tickets |
+| Staffing shortage | Active queue has zero recorded online agents | Verify recorded agent status |
+| Combined incident | Two ranked queues, four signals on Incident Response | Four recommendations linked to the first snapshot |
+| Restricted scope | Two authorized queues ranked | Detail for the highest-ranked authorized queue |
+| Required detail denied | Unavailable | Recorded `access_denied`, no partial answer |
+
+Prepare all eleven recordings and build the frontend from the Git checkout root with Python 3.11+ and Node 22.22.0.
 
 ```bash
 python3 -m venv .venv
@@ -51,7 +58,7 @@ npm run test:e2e
 Dependency and browser installation require development-time downloads on a fresh machine.
 Runtime trace counters describe recorded stages. Physical SQL counts, connection checkouts
 and provider latency are unmeasured in a replay. The independent workflow evaluation
-documents its own measurements. [Replay architecture](docs/ARCHITECTURE.md#opspilot-static-replay-sprint-6b-1)
+documents its own measurements. [Replay architecture](docs/ARCHITECTURE.md#scenario-expansion-sprint-6b-2)
 · [Offline triage workflow case study](docs/OFFLINE_TRIAGE_WORKFLOW_CASE_STUDY.md)
 
 ## Historical live experiments

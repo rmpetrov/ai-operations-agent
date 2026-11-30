@@ -2,13 +2,13 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import App from '../src/App';
 import type { Run } from '../src/contracts';
-import { loadCatalog, loadRecording } from '../src/loader';
-import { catalog, recording } from './recordings';
+import { loadCatalogs, loadRecording } from '../src/loader';
+import { catalog, catalogs, recording } from './recordings';
 
 vi.mock('../src/loader');
 beforeEach(() => {
-  vi.mocked(loadCatalog).mockResolvedValue(catalog);
-  vi.mocked(loadRecording).mockImplementation(async (_, workflow) => recording(workflow));
+  vi.mocked(loadCatalogs).mockResolvedValue(catalogs);
+  vi.mocked(loadRecording).mockImplementation(async (selected, workflow) => recording(workflow, selected));
 });
 afterEach(() => {
   cleanup();
@@ -33,8 +33,8 @@ it('renders scoped totals, order, source associations and the parent of each act
   fireEvent.click(await start());
   const rows = within(await screen.findByRole('table', { name: 'Ranked queues' })).getAllByRole('row');
   expect(rows.slice(1).map((row) => within(row).getByRole('rowheader').textContent)).toEqual([
-    'Synthetic all',
-    'Synthetic calm',
+    'Incident Response',
+    'Customer Care',
   ]);
   for (const [label, expected] of Object.entries({
     'Active tickets': 3,
@@ -61,10 +61,10 @@ it('renders scoped totals, order, source associations and the parent of each act
   fireEvent.click(screen.getByRole('button', { name: 'View parent source' }));
   const parent = JSON.parse(screen.getByLabelText('Resolved evidence value').textContent!);
   expect(parent.assessment.queue_id).toBe(detail.snapshot.assessment.queue_id);
-  fireEvent.click(screen.getByRole('button', { name: 'Synthetic calm' }));
-  expect(screen.getByLabelText('Resolved evidence value').textContent).toContain('Synthetic calm');
+  fireEvent.click(screen.getByRole('button', { name: 'Customer Care' }));
+  expect(screen.getByLabelText('Resolved evidence value').textContent).toContain('Customer Care');
   expect(
-    within(screen.getByRole('region', { name: 'Priority queue' })).getByText('Synthetic all'),
+    within(screen.getByRole('region', { name: 'Priority queue' })).getByText('Incident Response'),
   ).toBeTruthy();
   expect(screen.getByRole('status').textContent).toMatch(/answered/);
 });
@@ -107,4 +107,49 @@ it('discards an older completion after a workflow change even when the loader ig
   expect(screen.getByText('Recommendations were not requested.')).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'View evidence' })).toBeNull();
   expect(screen.getByRole('table')).toBeTruthy();
+});
+
+it('clears evidence on scenario change and selects the only available workflow for a denial', async () => {
+  const open = await start();
+  fireEvent.click(open);
+  fireEvent.click((await screen.findAllByRole('button', { name: 'View evidence' }))[0]);
+  fireEvent.change(screen.getByLabelText('Workflow'), { target: { value: 'triage_only' } });
+  fireEvent.click(open);
+  await screen.findByRole('table');
+  fireEvent.change(screen.getByLabelText('Scenario'), { target: { value: 'required-detail-denied' } });
+  expect(screen.queryByRole('table')).toBeNull();
+  expect(screen.queryByLabelText('Resolved evidence value')).toBeNull();
+  expect(
+    (screen.getByRole('option', { name: 'Triage only (unavailable)' }) as HTMLOptionElement).disabled,
+  ).toBe(true);
+  expect((screen.getByLabelText('Workflow') as HTMLSelectElement).value).toBe('triage_with_recommendations');
+  fireEvent.click(open);
+  expect((await screen.findByRole('alert')).textContent).toContain('access_denied');
+  expect(screen.getByRole('heading', { name: 'Execution trace' })).toBeTruthy();
+  for (const name of [
+    'Queue overview',
+    'Ranked queues',
+    'Priority queue',
+    'Recommendations',
+    'Evidence explorer',
+  ])
+    expect(screen.queryByRole('heading', { name })).toBeNull();
+});
+
+it('ignores a superseded load after the user switches scenarios', async () => {
+  let finish!: (run: Run) => void;
+  vi.mocked(loadRecording).mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+  );
+  const open = await start();
+  fireEvent.click(open);
+  fireEvent.change(screen.getByLabelText('Scenario'), { target: { value: 'normal-operations' } });
+  fireEvent.click(open);
+  await screen.findByText('No configured rules triggered.');
+  await act(async () => finish(recording('triage_with_recommendations')));
+  expect(screen.getByText('No configured rules triggered.')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Incident Response' })).toBeNull();
 });

@@ -12,6 +12,7 @@ from sqlalchemy import event
 from ai_operations_agent import demo_replay as replay
 from ai_operations_agent import triage_agent_runtime as runtime
 from ai_operations_agent.demo_contract import (
+    SCENARIOS,
     WORKFLOWS,
     DashboardTotals,
     RecordedRun,
@@ -38,9 +39,10 @@ TOTALS = dict(
 
 @pytest.fixture(scope="module")
 def recordings(tmp_path_factory):
-    path = tmp_path_factory.mktemp("combined")
-    replay.export_recordings(path)
+    path = tmp_path_factory.mktemp("replays")
+    exported = replay.export_recordings(path)
     catalog = ReplayCatalog.model_validate_json((path / "catalog.json").read_bytes(), strict=True)
+    assert exported == catalog
     runs = [
         RecordedRun.model_validate_json((path / e.asset_path).read_bytes(), strict=True)
         for e in catalog.workflows
@@ -61,7 +63,7 @@ def test_catalog_assets_and_provenance(recordings):
             ["git", "--no-optional-locks", "status", "--porcelain"], cwd=replay.REPOSITORY
         )
     )
-    dataset = replay.REPOSITORY / "src/ai_operations_agent/evaluation_data/triage_v1.json"
+    dataset = replay.REPOSITORY / "src/ai_operations_agent/evaluation_data/opspilot_v1.json"
     assert catalog.dataset_sha256 == sha256(dataset.read_bytes()).hexdigest()
     assert [e.workflow_id for e in catalog.workflows] == list(WORKFLOWS)
     for entry, run in zip(catalog.workflows, runs, strict=True):
@@ -87,8 +89,8 @@ def test_combined_operational_facts_and_evidence(recordings, index):
     summary, rows = parent.snapshot.summary, parent.snapshot.queues
     assert summary.available_queue_count == 2 and summary.unavailable_queue_count == 0
     assert [(r.position, r.assessment.queue_name) for r in rows] == [
-        (1, "Synthetic all"),
-        (2, "Synthetic calm"),
+        (1, "Incident Response"),
+        (2, "Customer Care"),
     ]
     target = rows[0].assessment.queue_id
     assert summary.detail_target_queue_id == target
@@ -115,6 +117,86 @@ def test_combined_operational_facts_and_evidence(recordings, index):
         assert value == item.value
 
 
+def test_scenario_matrix_artifact_integrity_and_repeatability(recordings, tmp_path):
+    path, combined, _ = recordings
+    catalogs = replay.export_scenario_catalogs(tmp_path)
+    assert tuple(c.scenario_id for c in catalogs) == SCENARIOS
+    assert [len(c.workflows) for c in catalogs] == [2, 2, 2, 2, 2, 1]
+    assert catalogs[3] == combined
+    assert json.loads((path / "scenarios.json").read_bytes()) == [c.model_dump(mode="json") for c in catalogs]
+    assert {p.name: p.read_bytes() for p in path.iterdir()} == {
+        p.name: p.read_bytes() for p in tmp_path.iterdir()
+    }
+    run_ids, source_ids = set(), []
+    for catalog in catalogs:
+        assert tuple(e.workflow_id for e in catalog.workflows) == (
+            ("triage_with_recommendations",) if catalog.scenario_id == "required-detail-denied" else WORKFLOWS
+        )
+        for entry in catalog.workflows:
+            payload = (path / entry.asset_path).read_bytes()
+            assert sha256(payload).hexdigest() == entry.sha256
+            run = RecordedRun.model_validate_json(payload, strict=True)
+            assert run.workflow_id == entry.workflow_id
+            assert all(getattr(run, k) == getattr(catalog, k) for k in replay.RecordingContext.model_fields)
+            run_ids.add(run.response.run_id)
+            source_ids.extend(s.source_id for s in run.response.sources)
+    assert len(run_ids) == 11
+    assert len(source_ids) == len(set(source_ids)) == 14
+
+
+def test_scenario_facts_scoping_and_release(recordings):
+    path, _, _ = recordings
+    catalogs = [ReplayCatalog.model_validate_json(json.dumps(c))
+                for c in json.loads((path / "scenarios.json").read_bytes())]
+    for catalog in catalogs:
+        for entry in catalog.workflows:
+            wire = (path / entry.asset_path).read_bytes()
+            run = RecordedRun.model_validate_json(wire)
+            response = run.response
+            if catalog.scenario_id == "required-detail-denied":
+                assert response.status == "error" and response.error.code == "access_denied"
+                assert response.sources == response.evidence == response.uncertainty == ()
+                assert [b.kind for b in response.explanation] == ["inability"]
+                assert run.dashboard is None
+                assert run.trace.reason == "missing_grant"
+                assert [e.stage for e in run.trace.events] == [
+                    Stage.MODEL, Stage.PROPOSED, Stage.ACCEPTED, Stage.SNAPSHOT,
+                    Stage.SNAPSHOT_COMPLETE, Stage.PARENT, Stage.FINAL,
+                ]
+                assert b"Escalation Intake" not in wire + catalog.model_dump_json().encode()
+                continue
+            assert response.status == "answered"
+            parent = response.sources[0].snapshot
+            rows = [r.assessment for r in parent.queues]
+            target = parent.summary.detail_target_queue_id
+            if catalog.scenario_id == "normal-operations":
+                assert parent.summary.outcome == "no_triggered_rules" and target is None
+                assert all(not row.signals for row in rows)
+                assert run.dashboard.active_tickets == run.dashboard.online_agents == 2
+                assert len(response.sources) == 1
+            elif catalog.scenario_id == "sla-pressure":
+                assert [r.queue_name for r in rows] == ["Payment Support", "Returns Desk"]
+                assert [[s.code for s in r.signals] for r in rows] == [["SLA_BREACHED"], ["SLA_AT_RISK"]]
+                assert target == rows[0].queue_id
+            elif catalog.scenario_id == "staffing-shortage":
+                assert rows[0].queue_name == "Service Desk" and target == rows[0].queue_id
+                assert [s.code for s in rows[0].signals] == ["NO_AGENTS_ONLINE"]
+                assert rows[0].metrics.online_agents == 0 and rows[0].metrics.active_tickets == 1
+            elif catalog.scenario_id == "restricted-scope":
+                assert b"Partner Escalations" not in wire + catalog.model_dump_json().encode()
+                assert [r.queue_name for r in rows] == ["Returns Desk", "Customer Care"]
+                assert set(parent.summary.scope.effective_queue_ids) == {r.queue_id for r in rows} == {2, 3}
+                assert all(e.queue_id in {None, 2, 3} for e in response.evidence)
+                assert target == 2
+                assert run.dashboard.model_dump() == {
+                    "active_tickets": 2, "sla_at_risk_tickets": 1, "sla_breached_tickets": 0,
+                    "unassigned_tickets": 0, "online_agents": 2,
+                }
+            if len(response.sources) == 2:
+                assert response.sources[1].snapshot.assessment == rows[0]
+                assert response.sources[1].parent_triage_source_id == response.sources[0].source_id
+
+
 def test_request_local_trace_and_database_boundary(tmp_path, monkeypatch):
     run_agent = runtime.run_triage_agent
     dispatch = runtime.tools.execute_tool
@@ -138,8 +220,17 @@ def test_request_local_trace_and_database_boundary(tmp_path, monkeypatch):
             driver = connection.connection.driver_connection
             held_drivers.append(driver)
             original_changes = driver.total_changes
-        assert {row[0] for row in before[0]} == access.allowed_queue_ids
-        assert len(before[0]) == 2 and len(before[1]) == 2 and len(before[2]) == 3
+        names = {row[0]: row[1] for row in before[0]}
+        granted = {names[key] for key in access.allowed_queue_ids}
+        if "Partner Escalations" in names.values():
+            assert granted == {"Returns Desk", "Customer Care"}
+        else:
+            assert granted == set(names.values())
+        if "Incident Response" in granted:
+            assert len(before[0]) == 2 and len(before[1]) == 2 and len(before[2]) == 3
+        if "Escalation Intake" in granted:
+            assert request.include_recommendations
+            assert access.allowed_tool_names == {"get_queue_triage"}
 
         def checkout(*args):
             checkouts.append(post_snapshot)
@@ -168,36 +259,40 @@ def test_request_local_trace_and_database_boundary(tmp_path, monkeypatch):
 
     monkeypatch.setattr(runtime.tools, "execute_tool", track_dispatch)
     monkeypatch.setattr(runtime, "run_triage_agent", observe)
-    catalog = replay.export_recordings(tmp_path)
-    assert len(disposed) == len(set(disposed)) == len(set(held_drivers)) == 2
-    assert checkouts == [False, False]
+    catalogs = replay.export_scenario_catalogs(tmp_path)
+    entries = [(catalog.scenario_id, entry) for catalog in catalogs for entry in catalog.workflows]
+    assert len(disposed) == len(set(disposed)) == len(set(held_drivers)) == 11
+    assert checkouts == [False] * 11
     assert all(not after for after, _ in queries)
-    assert sum(verb == "SELECT" for _, verb in queries) == 4
+    assert sum(verb == "SELECT" for _, verb in queries) == 22
     assert all(verb not in {"INSERT", "DELETE", "UPDATE"} for _, verb in queries)
-    for i, (entry, (response, trace)) in enumerate(zip(catalog.workflows, completed, strict=True)):
+    for (scenario_id, entry), (response, trace) in zip(entries, completed, strict=True):
+        detail = int(entry.workflow_id == "triage_with_recommendations"
+                     and scenario_id not in {"normal-operations", "required-detail-denied"})
         run = RecordedRun.model_validate_json((tmp_path / entry.asset_path).read_bytes())
         assert run.response.model_dump(mode="json") == response
         assert [(e.stage, e.tool) for e in run.trace.events] == [
             (e.stage, e.tool) for e in trace.events
         ]
-        assert run.trace.events[-1].stage == Stage.FINAL and run.trace.reason is None
+        assert run.trace.events[-1].stage == Stage.FINAL
+        assert run.trace.reason == ("missing_grant" if scenario_id == "required-detail-denied" else None)
         assert run.trace.measurement_source == "runtime_trace"
         assert run.trace.operation_counts.model_dump() == dict(
-            adapter_attempts=1 + i,
-            proposals=1 + i,
-            accepted=1 + i,
+            adapter_attempts=1 + detail,
+            proposals=1 + detail,
+            accepted=1 + detail,
             rejected=0,
             snapshot_dispatch_attempts=1,
             completed_snapshots=1,
-            detail_dispatch_attempts=i,
-            logical_dispatch_attempts=1 + i,
+            detail_dispatch_attempts=detail,
+            logical_dispatch_attempts=1 + detail,
         )
 
 
 @pytest.mark.parametrize("missing", [False, True])
 def test_source_free_failure_and_empty_snapshot_have_no_totals(monkeypatch, missing):
     original = runtime.run_triage_agent
-    data = replay.load_dataset()
+    data, digest = replay.load_dataset()
 
     def change_access(request, access, **kwargs):
         # Actual runtime release, either a missing detail grant or an unselected empty scope.
@@ -214,7 +309,7 @@ def test_source_free_failure_and_empty_snapshot_have_no_totals(monkeypatch, miss
 
     monkeypatch.setattr(runtime, "run_triage_agent", change_access)
     run = replay.record_workflow(
-        "triage_with_recommendations", data, replay.recording_context(data)
+        "triage_with_recommendations", data, replay.recording_context(data, digest)
     )
     assert run.dashboard is None
     assert run.trace.status == run.response.status
@@ -228,8 +323,8 @@ def test_source_free_failure_and_empty_snapshot_have_no_totals(monkeypatch, miss
 
 
 def test_disposes_fixture_on_interruption_and_preserves_manifest(tmp_path, monkeypatch):
-    catalog = replay.export_recordings(tmp_path)
-    prior = (tmp_path / "catalog.json").read_bytes()
+    catalogs = replay.export_scenario_catalogs(tmp_path)
+    prior = {name: (tmp_path / name).read_bytes() for name in ("scenarios.json", "catalog.json")}
     disposed = []
     original = runtime.run_triage_agent
 
@@ -243,11 +338,31 @@ def test_disposes_fixture_on_interruption_and_preserves_manifest(tmp_path, monke
     with pytest.raises(RuntimeError, match="interrupted second recording"):
         replay.export_recordings(tmp_path)
     assert len(set(disposed)) == 2
-    assert (tmp_path / "catalog.json").read_bytes() == prior
+    assert all((tmp_path / name).read_bytes() == body for name, body in prior.items())
     assert {p.name for p in tmp_path.iterdir()} == {
-        "catalog.json",
-        *(e.asset_path for e in catalog.workflows),
+        *prior,
+        *(e.asset_path for catalog in catalogs for e in catalog.workflows),
     }
+    # An interrupted capture must not set IDs for subsequent ordinary runtime calls.
+    assert runtime._Run().id != runtime._Run().id
+
+
+def test_unavailable_pair_and_incorrect_denial_are_rejected(recordings, monkeypatch):
+    data, digest = replay.load_dataset()
+    denied = replay.recording_context(data, digest).model_copy(
+        update={"scenario_id": "required-detail-denied"}
+    )
+    monkeypatch.setattr(runtime, "run_triage_agent", lambda *a, **kw: pytest.fail("unexpected run"))
+    with pytest.raises(ValueError, match="unsupported replay workflow"):
+        replay.record_workflow("triage_only", data, denied)
+    answered = recordings[2][1].model_dump(mode="json")
+    answered["scenario_id"] = denied.scenario_id
+    with pytest.raises(ValidationError, match="expected missing detail grant"):
+        RecordedRun.model_validate_json(json.dumps(answered))
+    catalog = recordings[1].model_dump(mode="json")
+    catalog["scenario_id"] = denied.scenario_id
+    with pytest.raises(ValidationError, match="incorrect replay roster"):
+        ReplayCatalog.model_validate_json(json.dumps(catalog))
 
 
 def test_contracts_are_strict_and_require_wire_fields(recordings, tmp_path):
@@ -298,8 +413,8 @@ def guard(self, key):
         raise AssertionError('configuration')
     return get(self, key)
 os._Environ.__getitem__ = guard
-from ai_operations_agent.demo_replay import export_recordings
-assert len(export_recordings(Path('out')).workflows) == 2 and attempts == []
+from ai_operations_agent.demo_replay import export_scenario_catalogs
+assert sum(len(c.workflows) for c in export_scenario_catalogs(Path('out'))) == 11 and attempts == []
 assert not {'ai_operations_agent.main', 'ai_operations_agent.db', 'ai_operations_agent.config',
             'ai_operations_agent.seed', 'ai_operations_agent.openai_responses', 'openai'} & sys.modules.keys()
 """

@@ -1,4 +1,4 @@
-/* Generated from the Python wire schema. SHA-256 8a14053c5614dffef855b9fda5fb032670c7b197243b30c0d7bb0d455a9a6fd6. */
+/* Generated from the Python wire schema. SHA-256 818b76a7e861d343fef69749997a5b99aa8c3be2714f0b0409a3b04a56f97927. */
 
 export type JsonValue = unknown;
 export type Reason =
@@ -53,7 +53,13 @@ export interface OpsPilotRun {
   working_tree_dirty: boolean;
   dataset_sha256: string;
   fixture_version: "queue-triage-fixture-v1";
-  scenario_id: "combined-incident";
+  scenario_id:
+    | "normal-operations"
+    | "sla-pressure"
+    | "staffing-shortage"
+    | "combined-incident"
+    | "restricted-scope"
+    | "required-detail-denied";
   evaluated_at: string;
   schema_version: "opspilot-run-v1";
   mode: "recorded_replay";
