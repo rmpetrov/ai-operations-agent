@@ -16,7 +16,7 @@ its deadline, both are unassigned, and the queue has zero agents recorded online
 The first recommendation asks a person to review the overdue ticket. Its evidence
 identifies the queue, the rule and the count that triggered it.
 
-[Run the offline demo](#run-the-offline-demo) · [Inspect the evidence](docs/SCREENSHOTS.md#linked-recommendation) · [Review the evaluation](#independent-evaluation-lab)
+[Run the offline demo](#run-the-offline-demo) · [Read the recorded walkthrough](docs/demo/WALKTHROUGH.md) · [Inspect the evidence](docs/SCREENSHOTS.md#linked-recommendation) · [Review the evaluation](#independent-evaluation-lab)
 
 ## The operations problem
 
