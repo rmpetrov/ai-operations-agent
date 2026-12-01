@@ -131,7 +131,7 @@ warning window in seconds, and minimum unassigned count. Signal severities are f
 Overall severity is `max(signals)` under `none < low < medium < high`; multiple medium
 signals remain medium. Empty/resolved-only queues produce no signals and severity `none`,
 while retaining their online-agent count. Overlapping affected counts must not be summed.
-The response contract and example are in the [README](../README.md#queue-risk-assessment).
+The response contract and example are in the [engineering guide](ENGINEERING_GUIDE.md#queue-risk-assessment).
 
 ### Time, consistency, testing, and limitations
 
@@ -214,7 +214,7 @@ Recommendation and evidence values are frozen. Envelope validation rejects dupli
 requires every trigger in `assessment.signals`, compares all evidence counts to assessment
 metrics, and compares evidence thresholds to assessment policy. Queue identity, evaluation
 time, SLA, and policy are inherited from the one nested assessment. Unsupported evidence
-cannot silently pass through. See the [complete JSON example](../README.md#action-recommendations-sprint-3--feature-003).
+cannot silently pass through. See the [complete JSON example](ENGINEERING_GUIDE.md#action-recommendations-sprint-3--feature-003).
 
 ### Safety, testing, and limitations
 
@@ -857,7 +857,7 @@ case study records the subsequent operator-reported assessment FAIL and PASS.
 ## Sanitized failure diagnostics (Sprint 4E-2E)
 
 `answer_diagnostics.py` defines six fixed internal rejection labels, documented in the
-[README taxonomy](../README.md#sanitized-failure-diagnostics-sprint-4e-2e). Explicit `_render`
+[engineering guide taxonomy](ENGINEERING_GUIDE.md#sanitized-failure-diagnostics-sprint-4e-2e). Explicit `_render`
 selection/layout/block checks raise a typed rejection; response construction and private-ledger
 provenance have a separate contract label. Unexpected exceptions inside answer rendering fail closed
 with an internal-validation label. Existing general validation failures retain their public
@@ -1240,7 +1240,7 @@ execution endpoint, development database, provider, or natural-language routing 
 
 ### Scenario expansion (Sprint 6B-2)
 
-The exporter executes the eleven scenario/workflow pairs in the [scenario matrix](../README.md#opspilot-static-replay).
+The exporter executes the eleven scenario/workflow pairs in the [scenario matrix](ENGINEERING_GUIDE.md#opspilot-static-replay).
 Each execution seeds its own database from the ticket ages, assignments, queue SLA
 and agent presence in the [OpsPilot fixture](../src/ai_operations_agent/evaluation_data/opspilot_v1.json).
 The SHA-256 in each catalog and recording covers the bytes of that file, including

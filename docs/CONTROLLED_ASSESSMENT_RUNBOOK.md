@@ -110,7 +110,7 @@ git diff --check
 ```
 
 Also run the complete suite against an isolated, Alembic-migrated PostgreSQL 16 database ending
-in `_test`, with an explicit `TEST_DATABASE_URL`, as described in the [testing guide](../README.md#tests-and-quality-checks).
+in `_test`, with an explicit `TEST_DATABASE_URL`, as described in the [testing guide](ENGINEERING_GUIDE.md#tests-and-quality-checks).
 An ephemeral loopback-only, memory-backed test container avoids touching existing databases or
 Docker volumes. Never claim PostgreSQL passed without that explicit run. This milestone stops
 after local verification for independent review: no live requests, commit, push, or PR creation.

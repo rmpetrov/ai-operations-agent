@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="911" viewBox="0 0 880 911" role="img" aria-labelledby="title description">
+  <title id="title">OpsPilot system architecture</title>
+  <desc id="description">The operational API and optional model transport are separate from the portfolio. Two offline preparation paths feed a verified static build. The browser reads recordings and evaluation projections.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 9 5 L 0 10 Z" fill="#53667b"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; fill: #192f48; }
+    .title { font-size: 30px; font-weight: 700; }
+    .heading { font-size: 21px; font-weight: 650; }
+    .body { font-size: 16px; }
+    .label { font-size: 14px; font-weight: 700; letter-spacing: 1px; fill: #436176; }
+    .flow { fill: none; stroke: #53667b; stroke-width: 2; stroke-linejoin: round; marker-end: url(#arrow); }
+  </style>
+  <rect x="1" y="1" width="878" height="909" rx="12" fill="#f7f9fc" stroke="#bcc9d5"/>
+  <text x="28" y="35" class="label">OPSPILOT  /  SYSTEM ARCHITECTURE</text>
+  <text x="28" y="73" class="title">Where execution happens</text>
+  <text x="28" y="112" class="label">LOCAL DEVELOPMENT AND INTEGRATION TESTING</text>
+  <g>
+    <rect x="28" y="128" width="404" height="90" rx="8" fill="#ffffff" stroke="#a9bacb"/>
+  <text x="44" y="158" class="heading">Operational backend</text>
+  <text x="44" y="183" class="body">FastAPI routes · SQLAlchemy · PostgreSQL 16</text>
+  <text x="44" y="204" class="body">Alembic migrates the isolated integration DB.</text>
+  </g>
+  <g>
+    <rect x="448" y="128" width="404" height="90" rx="8" fill="#ffffff" stroke="#a9bacb"/>
+  <text x="464" y="158" class="heading">Optional OpenAI Responses adapter</text>
+  <text x="464" y="183" class="body">Trusted opt-in for the separate agent runtime.</text>
+  <text x="464" y="204" class="body">The offline portfolio uses scripted adapters.</text>
+  </g>
+  <text x="28" y="258" class="label">OFFLINE PREPARATION  /  PRIVATE SYNTHETIC SQLITE</text>
+  <g>
+    <rect x="28" y="275" width="404" height="91" rx="8" fill="#e6f5f1" stroke="#79aaa2"/>
+  <text x="44" y="305" class="heading">Replay exporter</text>
+  <text x="44" y="330" class="body">Six scenarios supply queue and tool grants.</text>
+  <text x="44" y="351" class="body">Each recording runs in its own database.</text>
+  </g>
+  <g>
+    <rect x="448" y="275" width="404" height="91" rx="8" fill="#e7f0fb" stroke="#93aec9"/>
+  <text x="464" y="305" class="heading">Independent evaluation</text>
+  <text x="464" y="330" class="body">Two evaluators execute frozen cases against</text>
+  <text x="464" y="351" class="body">their runtimes using scripted adapters.</text>
+  </g>
+  <path class="flow" d="M230 366 V388"/>
+  <path class="flow" d="M650 366 V388"/>
+  <g>
+    <rect x="28" y="391" width="404" height="113" rx="8" fill="#ffffff" stroke="#a9bacb"/>
+  <text x="44" y="421" class="heading">Trusted triage runtime</text>
+  <text x="44" y="446" class="body">Checks proposals and scope before dispatch.</text>
+  <text x="44" y="467" class="body">Read-only tools collect facts. Deterministic risk</text>
+  <text x="44" y="488" class="body">and ranking policy select the detail target.</text>
+  </g>
+  <g>
+    <rect x="448" y="391" width="404" height="113" rx="8" fill="#ffffff" stroke="#a9bacb"/>
+  <text x="464" y="421" class="heading">Scorers and observations</text>
+  <text x="464" y="446" class="body">Compare outcomes with case expectations.</text>
+  <text x="464" y="467" class="body">Triage probes, SQLAlchemy and SQLite driver</text>
+  <text x="464" y="488" class="body">events measure dispatches and physical reads.</text>
+  </g>
+  <path class="flow" d="M230 504 V526"/>
+  <path class="flow" d="M650 504 V526"/>
+  <g>
+    <rect x="28" y="529" width="404" height="113" rx="8" fill="#ffffff" stroke="#a9bacb"/>
+  <text x="44" y="559" class="heading">Validated recordings</text>
+  <text x="44" y="584" class="body">Public response and private evidence checks</text>
+  <text x="44" y="605" class="body">precede release. The exporter writes a catalog,</text>
+  <text x="44" y="626" class="body">responses and request-local trace counts.</text>
+  </g>
+  <g>
+    <rect x="448" y="529" width="404" height="113" rx="8" fill="#ffffff" stroke="#a9bacb"/>
+  <text x="464" y="559" class="heading">Verified report projections</text>
+  <text x="464" y="584" class="body">The packager checks report bytes, case rosters</text>
+  <text x="464" y="605" class="body">and aggregates. It records evaluated source</text>
+  <text x="464" y="626" class="body">and packaging revisions separately.</text>
+  </g>
+  <path class="flow" d="M230 642 V672"/>
+  <path class="flow" d="M650 642 V672"/>
+  <g>
+    <rect x="28" y="675" width="824" height="90" rx="8" fill="#e7f0fb" stroke="#93aec9"/>
+  <text x="44" y="705" class="heading">Production build</text>
+  <text x="44" y="730" class="body">Vite verifies recording and evaluation assets. Python wire schemas supply the contracts.</text>
+  <text x="44" y="751" class="body">The build packages the React application and the selected content-addressed JSON.</text>
+  </g>
+  <path class="flow" d="M440 765 V791"/>
+  <g>
+    <rect x="28" y="795" width="824" height="90" rx="8" fill="#e6f5f1" stroke="#79aaa2"/>
+  <text x="44" y="825" class="heading">Browser replay over loopback</text>
+  <text x="44" y="850" class="body">The React workspace loads a recording. Evaluation Lab loads a cohort projection.</text>
+  <text x="44" y="871" class="body">Each loader verifies its selected asset before displaying it.</text>
+  </g>
+</svg>
