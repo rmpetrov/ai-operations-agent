@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="866" viewBox="0 0 880 866" role="img" aria-labelledby="title description">
+  <title id="title">Cross-queue triage workflow</title>
+  <desc id="description">Trusted grants constrain the snapshot and ranking. Detail is optional. Required detail uses only the authorized selected target, or returns an atomic denial. Complete candidates undergo public and private validation before release.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 9 5 L 0 10 Z" fill="#53667b"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; fill: #192f48; }
+    .title { font-size: 30px; font-weight: 700; }
+    .heading { font-size: 21px; font-weight: 650; }
+    .body { font-size: 16px; }
+    .label { font-size: 14px; font-weight: 700; letter-spacing: 1px; fill: #436176; }
+    .flow { fill: none; stroke: #53667b; stroke-width: 2; stroke-linejoin: round; marker-end: url(#arrow); }
+  </style>
+  <rect x="1" y="1" width="878" height="864" rx="12" fill="#f7f9fc" stroke="#bcc9d5"/>
+  <text x="28" y="35" class="label">OPSPILOT  /  CROSS-QUEUE TRIAGE</text>
+  <text x="28" y="73" class="title">How one snapshot supports an advisory answer</text>
+  <g>
+    <rect x="28" y="99" width="824" height="72" rx="8" fill="#e6f5f1" stroke="#79aaa2"/>
+  <text x="44" y="129" class="heading">Read the authorized snapshot</text>
+  <text x="44" y="154" class="body">Check the triage grant and proposed tool call. Read scoped queue, ticket and agent facts.</text>
+  </g>
+  <path class="flow" d="M440 171 V194"/>
+  <g>
+    <rect x="28" y="197" width="824" height="72" rx="8" fill="#ffffff" stroke="#a9bacb"/>
+  <text x="44" y="227" class="heading">Rank the available queues</text>
+  <text x="44" y="252" class="body">Apply deterministic risk rules, compare priority fields and break operational ties by queue ID.</text>
+  </g>
+  <path class="flow" d="M440 269 V292"/>
+  <g>
+    <rect x="28" y="295" width="824" height="72" rx="8" fill="#ffffff" stroke="#a9bacb"/>
+  <text x="44" y="325" class="heading">Fix the detail target</text>
+  <text x="44" y="350" class="body">Capture the ranked source. The runtime selects the first queue with a triggered signal, if any.</text>
+  </g>
+  <path class="flow" d="M440 367 V384 H169 V403"/>
+  <path class="flow" d="M440 367 V384 H568 V403"/>
+  <g>
+    <rect x="28" y="406" width="278" height="91" rx="8" fill="#ffffff" stroke="#a9bacb"/>
+  <text x="44" y="436" class="heading">No detail required</text>
+  <text x="44" y="461" class="body">Triage only, or the snapshot</text>
+  <text x="44" y="482" class="body">contains no eligible target.</text>
+  </g>
+  <g>
+    <rect x="334" y="406" width="518" height="91" rx="8" fill="#e7f0fb" stroke="#93aec9"/>
+  <text x="350" y="436" class="heading">Detail required</text>
+  <text x="350" y="461" class="body">Check the recommendation grant before asking for a</text>
+  <text x="350" y="482" class="body">proposal. Accept only the target fixed by this snapshot.</text>
+  </g>
+  <path class="flow" d="M568 497 V513 H461 V532"/>
+  <path class="flow" d="M568 497 V513 H726 V532"/>
+  <g>
+    <rect x="286" y="535" width="333" height="111" rx="8" fill="#e6f5f1" stroke="#79aaa2"/>
+  <text x="302" y="565" class="heading">Derive recommendations</text>
+  <text x="302" y="590" class="body">Use the captured assessment.</text>
+  <text x="302" y="611" class="body">Link ordered actions to the parent</text>
+  <text x="302" y="632" class="body">source without another SQL read.</text>
+  </g>
+  <g>
+    <rect x="641" y="535" width="211" height="111" rx="8" fill="#fff0eb" stroke="#c7826d"/>
+  <text x="657" y="565" class="heading">Grant missing</text>
+  <text x="657" y="590" class="body">Return access_denied.</text>
+  <text x="657" y="611" class="body">Withhold the ranking,</text>
+  <text x="657" y="632" class="body">sources and evidence.</text>
+  </g>
+  <path class="flow" d="M169 497 V665"/>
+  <path class="flow" d="M461 646 V665"/>
+  <g>
+    <rect x="28" y="668" width="591" height="92" rx="8" fill="#ffffff" stroke="#a9bacb"/>
+  <text x="44" y="698" class="heading">Validate the complete response</text>
+  <text x="44" y="723" class="body">Check required sources, the public response contract and</text>
+  <text x="44" y="744" class="body">the candidate against the private ledger.</text>
+  </g>
+  <path class="flow" d="M323 760 V784"/>
+  <g>
+    <rect x="28" y="787" width="591" height="61" rx="8" fill="#e6f5f1" stroke="#79aaa2"/>
+  <text x="44" y="817" class="heading">Release an evidence-linked advisory answer</text>
+  </g>
+</svg>

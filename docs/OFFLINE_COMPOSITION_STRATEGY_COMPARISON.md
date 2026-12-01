@@ -239,7 +239,7 @@ are excluded. The runner has no provider factory input. The generic CLI failure 
 no captured exception or child-process output.
 
 For the complete PostgreSQL suite, use only the already migrated dedicated test database
-and the existing safety procedure in [README](../README.md#tests-and-quality-checks). The verified run used
+and the existing safety procedure in [engineering guide](ENGINEERING_GUIDE.md#tests-and-quality-checks). The verified run used
 the tracked `.env.example` test URL as process-local `TEST_DATABASE_URL`. It did not migrate,
 reset or seed a development database. Existing fixtures create/delete only their own rows.
 The test database was empty before execution and checked again afterward.

@@ -262,7 +262,7 @@ Related tracked evidence:
   statement applies to that discovery experiment.
 - [Assessment preparation runbook](CONTROLLED_ASSESSMENT_RUNBOOK.md); its opening no-live-assessment
   statement describes Sprint 4E-2D preparation, before the later operator-reported assessments.
-- [README status and diagnostics](../README.md) and [architecture](ARCHITECTURE.md).
+- [engineering guide and diagnostics](ENGINEERING_GUIDE.md#sanitized-failure-diagnostics-sprint-4e-2e) and [architecture](ARCHITECTURE.md).
 - [Dataset schemas and independent canonical codes](../src/ai_operations_agent/evaluation_dataset.py),
   [versioned scenario](../src/ai_operations_agent/evaluation_data/v1.json), and
   [synthetic fixtures](../src/ai_operations_agent/evaluation_fixtures.py).
