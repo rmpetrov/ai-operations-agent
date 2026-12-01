@@ -1,0 +1,183 @@
+1
+00:00:00,000 --> 00:00:04,000
+Which support queue needs attention first?
+
+2
+00:00:04,000 --> 00:00:09,000
+I’ll open a saved run.
+Trusted code scoped it to two queues.
+
+3
+00:00:09,000 --> 00:00:14,000
+At the snapshot time,
+three tickets were active across those queues.
+
+4
+00:00:14,000 --> 00:00:19,000
+One was overdue, one was nearing its deadline,
+and two were unassigned.
+
+5
+00:00:19,000 --> 00:00:24,000
+Incident Response ranks first.
+Both of its active tickets were unassigned.
+
+6
+00:00:24,000 --> 00:00:30,000
+The first two actions ask a lead to review
+the overdue ticket and the approaching deadline.
+
+7
+00:00:30,000 --> 00:00:35,000
+The next two ask someone to verify availability
+and review assignments.
+
+8
+00:00:35,000 --> 00:00:40,000
+Let’s follow the overdue action
+back to its evidence.
+
+9
+00:00:40,000 --> 00:00:47,000
+The pointer selects /recommendations/0,
+the first item in the linked detail source.
+
+10
+00:00:47,000 --> 00:00:54,000
+The SLA breach signal explains why.
+The evidence records one overdue active ticket.
+
+11
+00:00:54,000 --> 00:01:00,000
+View parent source takes us to the first ranked queue
+in the original snapshot.
+
+12
+00:01:00,000 --> 00:01:05,000
+The queue association lets us check
+whose breach triggered that action.
+
+13
+00:01:05,000 --> 00:01:10,000
+Those metrics came from the same read
+that established the ranking.
+
+14
+00:01:10,000 --> 00:01:16,000
+The execution trace records two accepted proposals
+and one completed snapshot.
+
+15
+00:01:16,000 --> 00:01:21,000
+The second dispatch built detail from that snapshot.
+
+16
+00:01:21,000 --> 00:01:27,000
+Before release, the runtime checked the response
+against its public contract and private evidence.
+
+17
+00:01:27,000 --> 00:01:35,000
+These are logical events. The evaluator measures
+physical database reads separately.
+
+18
+00:01:35,000 --> 00:01:41,000
+Now watch what happens
+when the recommendation grant is missing.
+
+19
+00:01:41,000 --> 00:01:46,000
+The request requires detail.
+The public result is access_denied.
+
+20
+00:01:46,000 --> 00:01:52,000
+The snapshot completed once.
+The detail dispatch count is zero.
+
+21
+00:01:52,000 --> 00:01:58,000
+A successful read alone cannot authorize
+a partial answer.
+
+22
+00:01:58,000 --> 00:02:05,000
+The lead receives the error and trace.
+The ranking, sources and evidence stay private.
+
+23
+00:02:05,000 --> 00:02:11,000
+The Evaluation Lab compares each run
+with expectations set before execution.
+
+24
+00:02:11,000 --> 00:02:17,000
+All 32 triage gates passed.
+13 required complete answers and 19 required errors.
+
+25
+00:02:17,000 --> 00:02:22,000
+In this case, the adapter proposed
+an unauthorized queue for detail.
+
+26
+00:02:22,000 --> 00:02:28,000
+Expected and observed both say access_denied.
+The scorer also checks where execution stopped.
+
+27
+00:02:28,000 --> 00:02:35,000
+Independent probes count dispatches.
+The SQLite driver counts physical reads.
+
+28
+00:02:35,000 --> 00:02:40,000
+It recorded 48 business SELECTs
+across all 32 cases.
+
+29
+00:02:40,000 --> 00:02:45,000
+That total includes work completed
+before an expected failure.
+
+30
+00:02:45,000 --> 00:02:49,000
+Switch the population to the 13 answered paths.
+
+31
+00:02:49,000 --> 00:02:53,000
+Those paths account for 25 of the 48 SELECTs.
+
+32
+00:02:53,000 --> 00:03:00,000
+From snapshot return through release, the probes
+saw zero SQL statements and zero checkouts.
+
+33
+00:03:00,000 --> 00:03:06,000
+The legacy cohort has its own 26 gates. All passed.
+
+34
+00:03:06,000 --> 00:03:11,000
+In fabricated-evidence, the expected
+and observed error is invalid_answer.
+
+35
+00:03:11,000 --> 00:03:16,000
+Rejecting that answer is the behavior
+this case requires.
+
+36
+00:03:16,000 --> 00:03:23,000
+Here are the source revision, the original report
+digest and the digest of the packaged projection.
+
+37
+00:03:23,000 --> 00:03:27,000
+Together, 58 gates passed
+on synthetic, scripted cases.
+
+38
+00:03:27,000 --> 00:03:30,000
+Live model accuracy remains unmeasured.
