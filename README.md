@@ -2,6 +2,8 @@
 
 An AI operations agent that ranks authorized support queues and ties each recommended action to evidence a reviewer can inspect.
 
+[Download the technical demo (MP4, 3:30)](https://github.com/rmpetrov/ai-operations-agent/releases/download/v1.0.0/opspilot-demo.mp4) · [Download the editable presentation (PowerPoint)](https://github.com/rmpetrov/ai-operations-agent/releases/download/v1.0.0/opspilot-technical.pptx) · [View the v1.0.0 release](https://github.com/rmpetrov/ai-operations-agent/releases/tag/v1.0.0)
+
 [![CI on main](https://github.com/rmpetrov/ai-operations-agent/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/rmpetrov/ai-operations-agent/actions/workflows/ci.yml?query=branch%3Amain)
 
 **Python · FastAPI · PostgreSQL · SQLAlchemy · Alembic · SQLite · React · TypeScript · Vite · pytest · Vitest · Playwright**
